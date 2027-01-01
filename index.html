@@ -8,517 +8,420 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Zen Maru Gothic"', 'Inter', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
   <style>
-    /* 子ども向けの手触り感とアニメーション */
+    body {
+      font-family: 'Zen Maru Gothic', 'Inter', sans-serif;
+    }
     .btn-pop {
-      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
     }
     .btn-pop:active:not(:disabled) {
-      transform: translateY(3px);
+      transform: scale(0.96);
     }
-    @keyframes popIn {
-      0% { transform: scale(0.92); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .animate-pop {
-      animation: popIn 0.22s ease-out forwards;
-    }
-    /* プログレスバーの滑らかな遷移 */
-    .progress-fill {
-      transition: width 0.3s ease;
+    .btn-pop:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
   </style>
 </head>
-<body class="min-h-screen bg-gradient-to-b from-sky-100 via-amber-50 to-orange-100 text-slate-800 antialiased selection:bg-amber-300">
-  <!-- メインコンテナ -->
-  <div class="mx-auto max-w-3xl px-4 py-5 sm:py-8">
+<body class="min-h-screen bg-gradient-to-b from-sky-50 via-white to-amber-50 text-slate-800">
+  <div class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-5 sm:px-6">
     <!-- ヘッダー -->
-    <header class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white/90 px-5 py-4 shadow-md ring-2 ring-amber-200">
-      <div class="flex items-center gap-3">
-        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400 text-2xl font-black text-white shadow-sm">
-          9×9
+    <header class="mb-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-500 text-2xl text-white shadow-md shadow-sky-200">
+          🔢
         </div>
         <div>
-          <h1 class="text-xl font-black tracking-tight text-slate-800 sm:text-2xl">
-            九九ミックス出題
-          </h1>
-          <p class="text-xs font-bold text-slate-500 sm:text-sm">
-            耳で聞いて、声に出して宿題クリア！
-          </p>
+          <h1 class="text-xl font-black leading-tight text-slate-800 sm:text-2xl">九九ミックストレーナー</h1>
+          <p class="text-xs font-bold text-slate-500">おんせいで ランダムしゅつだい</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button
-          id="open-settings-btn"
-          type="button"
-          class="btn-pop flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-100"
-          aria-label="設定を開く"
-        >
-          <span>⚙️</span>
-          <span>せってい</span>
-        </button>
-      </div>
+      <button
+        id="open-settings-btn"
+        type="button"
+        class="btn-pop flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white px-3.5 py-2.5 text-sm font-black text-slate-700 shadow-sm hover:border-sky-300"
+      >
+        <span>⚙️</span>
+        <span>せってい</span>
+      </button>
     </header>
 
-    <!-- 音声未対応・ミュート警告バナー -->
+    <!-- 音声警告バナー -->
     <div
       id="speech-warning"
-      role="alert"
-      class="mb-5 hidden rounded-3xl border-2 border-rose-300 bg-rose-50 px-5 py-4 text-sm font-bold text-rose-800 shadow-sm"
+      class="mb-4 hidden rounded-2xl border-2 border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800"
     >
-      <div class="flex items-start gap-3">
-        <span class="text-xl">🔇</span>
-        <div class="space-y-1">
-          <p id="speech-warning-text">
-            お使いのブラウザは音声読み上げに対応していないか、ミュートになっています。
-          </p>
-          <p class="text-xs font-normal text-rose-700">
-            画面に表示される問題を見て、声に出して練習してください。端末の消音（マナー）モードもご確認ください。
-          </p>
-        </div>
-      </div>
+      ⚠️ <span id="speech-warning-text"></span>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- 画面1：出題準備（段・モード選択） -->
-    <!-- ========================================================= -->
-    <section id="setup-view" class="space-y-5 rounded-3xl bg-white/95 p-5 shadow-lg ring-2 ring-sky-200 sm:p-7">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-lg font-black text-slate-800 sm:text-xl">
-          1. だんを えらぼう
-        </h2>
-        <button
-          id="all-dan-btn"
-          type="button"
-          class="btn-pop rounded-2xl border-2 border-amber-400 bg-amber-100 px-4 py-2 text-sm font-black text-amber-900 shadow-sm hover:bg-amber-200"
-        >
-          ✨ 全段ミックス（1〜9）
-        </button>
-      </div>
-
-      <!-- 1の段〜9の段ボタン -->
-      <div id="dan-grid" class="grid grid-cols-3 gap-3 sm:grid-cols-5">
-        <!-- JSで生成 -->
-      </div>
-
-      <!-- 出題モード選択 -->
-      <div class="pt-2">
-        <h2 class="mb-3 text-lg font-black text-slate-800 sm:text-xl">
-          2. もんだいモード
-        </h2>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <!-- 準備画面 -->
+    <main id="setup-view" class="flex flex-1 flex-col gap-5">
+      <section class="rounded-3xl bg-white p-5 shadow-lg shadow-slate-200/70 ring-1 ring-slate-100">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-base font-black text-slate-800">1. だんをえらぶ（複数OK）</h2>
           <button
+            id="all-dan-btn"
             type="button"
-            data-mode="once"
-            class="mode-btn btn-pop flex flex-col items-start rounded-2xl border-2 border-sky-500 bg-sky-50 p-4 text-left shadow-sm"
+            class="btn-pop rounded-xl bg-sky-100 px-3 py-1.5 text-xs font-black text-sky-700 hover:bg-sky-200"
           >
-            <span class="text-base font-black text-sky-900">📋 1周（シャッフル）</span>
-            <span class="mt-0.5 text-xs font-bold text-sky-700">
-              えらんだ段×1〜9を ぜんぶ1回ずつ出題
-            </span>
-          </button>
-          <button
-            type="button"
-            data-mode="endless"
-            class="mode-btn btn-pop flex flex-col items-start rounded-2xl border-2 border-slate-200 bg-white p-4 text-left shadow-sm hover:border-sky-300"
-          >
-            <span class="text-base font-black text-slate-800">♾️ エンドレス</span>
-            <span class="mt-0.5 text-xs font-bold text-slate-500">
-              とちゅうで やめるまで ずっとランダム出題
-            </span>
+            全段ミックス
           </button>
         </div>
-      </div>
+        <div id="dan-grid" class="grid grid-cols-3 gap-2.5 sm:gap-3"></div>
+      </section>
 
-      <!-- クイック設定サマリー -->
-      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-xs font-bold text-slate-600 ring-1 ring-slate-200 sm:text-sm">
-        <div id="summary-text">読み方：九九の読み ／ 答え：表示 ／ 自動：手動</div>
+      <section class="rounded-3xl bg-white p-5 shadow-lg shadow-slate-200/70 ring-1 ring-slate-100">
+        <h2 class="mb-3 text-base font-black text-slate-800">2. モードをえらぶ</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" data-mode="once" class="mode-btn btn-pop flex flex-col items-start rounded-2xl border-2 p-4 text-left shadow-sm">
+            <span class="text-lg font-black">1周モード</span>
+            <span class="mt-1 text-xs font-bold opacity-80">えらんだ段を全部1回ずつ</span>
+          </button>
+          <button type="button" data-mode="endless" class="mode-btn btn-pop flex flex-col items-start rounded-2xl border-2 p-4 text-left shadow-sm">
+            <span class="text-lg font-black">エンドレス</span>
+            <span class="mt-1 text-xs font-bold opacity-80">ずっとランダムに出題</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="flex items-center justify-between gap-3 rounded-2xl bg-slate-100/80 px-4 py-3 text-xs font-bold text-slate-600">
+        <span id="summary-text">読み方：九九の読み ／ 答え：表示 ／ 自動：手動</span>
         <button
           id="quick-toggle-answer-btn"
           type="button"
-          class="rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-sky-700 ring-1 ring-sky-200 hover:bg-sky-50"
+          class="btn-pop shrink-0 rounded-xl bg-white px-3 py-1.5 font-black text-slate-700 shadow-sm ring-1 ring-slate-200"
         >
-          答え表示を切替
+          答え表示切替
         </button>
-      </div>
+      </section>
 
-      <!-- スタートボタン -->
       <button
         id="start-btn"
         type="button"
-        disabled
-        class="btn-pop w-full rounded-3xl bg-gradient-to-r from-emerald-500 to-teal-500 py-4 text-xl font-black text-white shadow-lg shadow-emerald-200 hover:from-emerald-600 hover:to-teal-600 disabled:cursor-not-allowed disabled:opacity-40"
+        class="btn-pop w-full rounded-3xl bg-gradient-to-r from-sky-500 to-blue-500 py-5 text-xl font-black text-white shadow-lg shadow-sky-200 hover:from-sky-600 hover:to-blue-600"
       >
-        🚀 しゅくだいを はじめる
+        スタート！ 🚀
       </button>
-    </section>
+    </main>
 
-    <!-- ========================================================= -->
-    <!-- 画面2：出題中 -->
-    <!-- ========================================================= -->
-    <section id="quiz-view" class="hidden space-y-5 rounded-3xl bg-white/95 p-5 shadow-lg ring-2 ring-amber-200 sm:p-7">
+    <!-- 出題画面 -->
+    <main id="quiz-view" class="hidden flex-1 flex-col gap-4">
       <!-- ステータスバー -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span id="mode-badge" class="rounded-full bg-sky-100 px-3 py-1 text-xs font-black text-sky-800">
-            1周モード
-          </span>
-          <span id="review-badge" class="hidden rounded-full bg-rose-100 px-3 py-1 text-xs font-black text-rose-800">
-            復習中
-          </span>
-          <span id="progress-label" class="text-sm font-black text-slate-600">
-            1 / 9問
-          </span>
+          <span id="mode-badge" class="rounded-full bg-sky-100 px-3 py-1 text-xs font-black text-sky-700">1周モード</span>
+          <span id="review-badge" class="hidden rounded-full bg-rose-100 px-3 py-1 text-xs font-black text-rose-700">復習中</span>
+          <span id="progress-label" class="text-sm font-black text-slate-700">1 / 9問</span>
         </div>
         <div class="flex items-center gap-3 text-sm font-black">
-          <span class="rounded-full bg-emerald-100 px-3 py-1 text-emerald-700">
-            〇 <span id="correct-count">0</span>
-          </span>
-          <span class="rounded-full bg-rose-100 px-3 py-1 text-rose-700">
-            × <span id="wrong-count">0</span>
-          </span>
+          <span class="text-emerald-600">〇 <span id="correct-count">0</span></span>
+          <span class="text-rose-500">× <span id="wrong-count">0</span></span>
         </div>
       </div>
 
-      <!-- 進捗バー（1周モード時） -->
-      <div id="progress-bar-wrap" class="h-3 w-full overflow-hidden rounded-full bg-slate-100">
-        <div id="progress-bar" class="progress-fill h-full w-0 rounded-full bg-gradient-to-r from-sky-400 to-emerald-400"></div>
+      <!-- プログレスバー -->
+      <div id="progress-bar-wrap" class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+        <div id="progress-bar" class="h-full w-0 rounded-full bg-sky-500 transition-all duration-300"></div>
       </div>
 
       <!-- 問題カード -->
-      <div class="relative flex min-h-[240px] flex-col items-center justify-center rounded-3xl border-2 border-amber-200 bg-gradient-to-br from-amber-50 via-white to-sky-50 p-6 text-center shadow-inner sm:min-h-[280px]">
-        <div id="dan-tag" class="mb-2 rounded-full bg-amber-400/20 px-4 py-1 text-sm font-black text-amber-800">
-          3の段
-        </div>
+      <section class="relative flex flex-col items-center justify-center rounded-3xl bg-white px-6 py-8 text-center shadow-lg shadow-slate-200/70 ring-1 ring-slate-100 sm:py-10">
+        <span id="dan-tag" class="mb-3 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-black text-amber-800">7の段</span>
+        <div id="question-text" class="text-6xl font-black tracking-tight text-slate-800 sm:text-7xl">7 × 8</div>
+        <div id="reading-hint" class="mt-2 text-base font-bold text-slate-400">（しちはち）</div>
 
-        <!-- 数式表示 -->
-        <div id="question-text" class="animate-pop text-5xl font-black tracking-wider text-slate-800 sm:text-7xl">
-          3 × 7
-        </div>
-
-        <!-- 読み方ヒント -->
-        <div id="reading-hint" class="mt-2 text-base font-bold text-slate-500 sm:text-lg">
-          （さんしち）
-        </div>
-
-        <!-- 答えエリア -->
-        <div class="mt-5 min-h-[56px]">
+        <div class="mt-6 min-h-[76px] w-full flex flex-col items-center justify-center">
           <button
             id="reveal-answer-btn"
             type="button"
-            class="btn-pop rounded-2xl border-2 border-amber-300 bg-amber-100 px-6 py-2.5 text-base font-black text-amber-900 hover:bg-amber-200"
+            class="btn-pop hidden rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50 px-8 py-4 text-base font-black text-sky-700 hover:bg-sky-100"
           >
-            👀 こたえを みる
+            タップして答えを見る
           </button>
-          <div id="answer-display" class="animate-pop hidden items-center justify-center gap-3">
-            <span class="text-4xl font-black text-emerald-600 sm:text-5xl">= <span id="answer-value">21</span></span>
-            <span id="answer-reading" class="rounded-xl bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">
-              にじゅういち
-            </span>
+          <div id="answer-display" class="flex flex-col items-center justify-center">
+            <div class="flex items-baseline gap-2">
+              <span class="text-xl font-black text-slate-400">=</span>
+              <span id="answer-value" class="text-5xl font-black text-sky-600">56</span>
+            </div>
+            <span id="answer-reading" class="mt-0.5 text-sm font-bold text-slate-500">ごじゅうろく</span>
           </div>
         </div>
 
-        <!-- 自動つぎへカウントダウン表示 -->
-        <div id="auto-next-indicator" class="mt-3 hidden text-xs font-bold text-sky-700">
-          ⏱️ <span id="countdown-sec">3</span>秒後に つぎのもんだいへ…
+        <div
+          id="auto-next-indicator"
+          class="mt-3 hidden rounded-full bg-sky-100 px-4 py-1 text-xs font-black text-sky-700"
+        >
+          あと <span id="countdown-sec">3</span> 秒でつぎへ...
         </div>
-      </div>
+      </section>
 
-      <!-- 音声コントロール -->
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <!-- 音声操作ボタン -->
+      <div class="grid grid-cols-3 gap-2.5">
         <button
           id="replay-btn"
           type="button"
-          class="btn-pop col-span-2 flex items-center justify-center gap-2 rounded-2xl border-2 border-sky-300 bg-sky-50 py-3.5 text-base font-black text-sky-900 shadow-sm hover:bg-sky-100 sm:col-span-2"
+          class="btn-pop flex flex-col items-center justify-center gap-1 rounded-2xl bg-white py-3.5 text-xs font-black text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-sky-50"
         >
-          <span>🔊</span>
-          <span>もういちど きく</span>
+          <span class="text-xl">🔊</span>
+          <span>もういちど</span>
         </button>
         <button
           id="toggle-hide-answer-btn"
           type="button"
-          class="btn-pop flex items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white py-3.5 text-sm font-black text-slate-700 shadow-sm hover:bg-slate-50"
+          class="btn-pop flex flex-col items-center justify-center gap-1 rounded-2xl bg-white py-3.5 text-xs font-black text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-sky-50"
         >
-          <span id="hide-answer-icon">🙈</span>
+          <span id="hide-answer-icon" class="text-xl">🙈</span>
           <span id="hide-answer-label">耳だけモード</span>
         </button>
         <button
           id="speak-answer-btn"
           type="button"
-          class="btn-pop flex items-center justify-center gap-1.5 rounded-2xl border-2 border-emerald-200 bg-emerald-50 py-3.5 text-sm font-black text-emerald-800 shadow-sm hover:bg-emerald-100"
+          class="btn-pop flex flex-col items-center justify-center gap-1 rounded-2xl bg-white py-3.5 text-xs font-black text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-sky-50"
         >
-          <span>💬</span>
+          <span class="text-xl">💡</span>
           <span>答えを読む</span>
         </button>
       </div>
 
-      <!-- 〇 / × 判定ボタン -->
-      <div class="grid grid-cols-2 gap-4">
+      <!-- 判定ボタン -->
+      <div class="grid grid-cols-2 gap-3">
         <button
           id="mark-correct-btn"
           type="button"
-          class="btn-pop flex flex-col items-center justify-center rounded-3xl bg-gradient-to-b from-emerald-400 to-emerald-500 py-5 text-white shadow-lg shadow-emerald-200 hover:from-emerald-500 hover:to-emerald-600"
+          class="btn-pop rounded-3xl bg-emerald-500 py-5 text-2xl font-black text-white shadow-lg shadow-emerald-200 hover:bg-emerald-600"
         >
-          <span class="text-4xl font-black leading-none">〇</span>
-          <span class="mt-1 text-sm font-black">できた！</span>
+          〇 できた！
         </button>
         <button
           id="mark-wrong-btn"
           type="button"
-          class="btn-pop flex flex-col items-center justify-center rounded-3xl bg-gradient-to-b from-rose-400 to-rose-500 py-5 text-white shadow-lg shadow-rose-200 hover:from-rose-500 hover:to-rose-600"
+          class="btn-pop rounded-3xl bg-rose-500 py-5 text-2xl font-black text-white shadow-lg shadow-rose-200 hover:bg-rose-600"
         >
-          <span class="text-4xl font-black leading-none">×</span>
-          <span class="mt-1 text-sm font-black">まちがえた</span>
+          × もう一回
         </button>
       </div>
 
-      <!-- 下部アクション -->
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <!-- 下部ナビ -->
+      <div class="mt-auto flex items-center gap-3 pt-2">
         <button
           id="finish-now-btn"
           type="button"
-          class="btn-pop rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 py-3 text-sm font-black text-slate-700 hover:bg-slate-100"
+          class="btn-pop flex-1 rounded-2xl border-2 border-slate-200 bg-white py-3.5 text-sm font-black text-slate-600 hover:bg-slate-50"
         >
-          けっかを みる / おわる
+          結果を見る
         </button>
         <button
           id="next-btn"
           type="button"
-          class="btn-pop rounded-2xl bg-slate-800 px-6 py-3 text-sm font-black text-white hover:bg-slate-900"
+          class="btn-pop flex-1 rounded-2xl bg-sky-500 py-3.5 text-sm font-black text-white shadow-md shadow-sky-200 hover:bg-sky-600"
         >
           つぎへ →
         </button>
       </div>
-    </section>
+    </main>
 
-    <!-- ========================================================= -->
-    <!-- 画面3：結果・復習画面 -->
-    <!-- ========================================================= -->
-    <section id="result-view" class="hidden space-y-6 rounded-3xl bg-white/95 p-5 shadow-lg ring-2 ring-emerald-200 sm:p-7">
-      <div class="text-center">
-        <div id="result-emoji" class="text-5xl">🎉</div>
-        <h2 class="mt-2 text-2xl font-black text-slate-800 sm:text-3xl">
-          おつかれさま！けっか発表
-        </h2>
-        <p id="result-message" class="mt-1 text-sm font-bold text-slate-600">
-          よくがんばったね！
-        </p>
-      </div>
+    <!-- 結果画面 -->
+    <main id="result-view" class="hidden flex-1 flex-col gap-5">
+      <section class="rounded-3xl bg-white p-6 text-center shadow-lg shadow-slate-200/70 ring-1 ring-slate-100">
+        <div id="result-emoji" class="text-6xl">🏆</div>
+        <h2 class="mt-2 text-2xl font-black text-slate-800">おつかれさま！</h2>
+        <p id="result-message" class="mt-1 text-sm font-bold text-slate-500"></p>
 
-      <!-- スコアカード -->
-      <div class="grid grid-cols-3 gap-3 text-center">
-        <div class="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
-          <div class="text-xs font-bold text-slate-500">といた数</div>
-          <div id="res-total" class="mt-1 text-3xl font-black text-slate-800">0</div>
+        <div class="mt-5 grid grid-cols-3 gap-3">
+          <div class="rounded-2xl bg-slate-50 p-3">
+            <div class="text-xs font-bold text-slate-500">といた数</div>
+            <div id="res-total" class="mt-1 text-2xl font-black text-slate-800">0</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-50 p-3">
+            <div class="text-xs font-bold text-emerald-600">〇 できた</div>
+            <div id="res-correct" class="mt-1 text-2xl font-black text-emerald-700">0</div>
+          </div>
+          <div class="rounded-2xl bg-rose-50 p-3">
+            <div class="text-xs font-bold text-rose-500">× まちがい</div>
+            <div id="res-wrong" class="mt-1 text-2xl font-black text-rose-600">0</div>
+          </div>
         </div>
-        <div class="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
-          <div class="text-xs font-bold text-emerald-700">できた (〇)</div>
-          <div id="res-correct" class="mt-1 text-3xl font-black text-emerald-600">0</div>
-        </div>
-        <div class="rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-200">
-          <div class="text-xs font-bold text-rose-700">まちがえた (×)</div>
-          <div id="res-wrong" class="mt-1 text-3xl font-black text-rose-600">0</div>
-        </div>
-      </div>
 
-      <!-- 復習アクション -->
-      <div class="flex flex-col gap-3 sm:flex-row">
-        <button
-          id="review-wrong-btn"
-          type="button"
-          class="btn-pop hidden flex-1 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 py-4 text-base font-black text-white shadow-md hover:from-rose-600 hover:to-orange-600"
-        >
-          🔁 まちがえた問題だけ 復習する (<span id="review-count">0</span>問)
-        </button>
-        <button
-          id="back-to-setup-btn"
-          type="button"
-          class="btn-pop flex-1 rounded-2xl border-2 border-sky-300 bg-sky-50 py-4 text-base font-black text-sky-900 hover:bg-sky-100"
-        >
-          🏠 だん選びにもどる
-        </button>
-      </div>
-
-      <!-- 履歴リスト -->
-      <div>
-        <h3 class="mb-3 text-base font-black text-slate-800">もんだいの きろく</h3>
-        <div id="history-list" class="max-h-80 space-y-2 overflow-y-auto pr-1">
-          <!-- JSで生成 -->
+        <div class="mt-5 flex flex-col gap-2.5">
+          <button
+            id="review-wrong-btn"
+            type="button"
+            class="btn-pop hidden w-full rounded-2xl bg-rose-500 py-4 text-base font-black text-white shadow-md shadow-rose-200 hover:bg-rose-600"
+          >
+            まちがえた <span id="review-count">0</span> 問を復習する
+          </button>
+          <button
+            id="back-to-setup-btn"
+            type="button"
+            class="btn-pop w-full rounded-2xl border-2 border-slate-200 bg-white py-4 text-base font-black text-slate-700 hover:bg-slate-50"
+          >
+            だん選びにもどる
+          </button>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <section class="rounded-3xl bg-white p-5 shadow-lg shadow-slate-200/70 ring-1 ring-slate-100">
+        <h3 class="mb-3 text-sm font-black text-slate-700">きろく</h3>
+        <div id="history-list" class="flex flex-col gap-2"></div>
+      </section>
+    </main>
   </div>
 
-  <!-- ========================================================= -->
   <!-- 設定モーダル -->
-  <!-- ========================================================= -->
   <div
     id="settings-modal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="settings-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
   >
-    <div class="animate-pop w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl ring-2 ring-sky-200">
-      <div class="mb-5 flex items-center justify-between">
-        <h2 id="settings-title" class="text-xl font-black text-slate-800">
-          ⚙️ せってい
-        </h2>
+    <div class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="text-lg font-black text-slate-800">⚙️ 音声・出題のせってい</h2>
         <button
           id="close-settings-btn"
           type="button"
-          class="rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-black text-slate-600 hover:bg-slate-200"
+          class="btn-pop rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-black text-slate-600 hover:bg-slate-200"
         >
-          ✕ とじる
+          とじる
         </button>
       </div>
 
-      <div class="space-y-5 text-sm">
-        <!-- 読み上げ方式 -->
+      <div class="flex flex-col gap-5 text-sm">
+        <!-- ボイス選択 -->
         <div>
-          <label class="mb-2 block font-black text-slate-700">読み上げ方式</label>
-          <div class="grid grid-cols-2 gap-2">
+          <label for="setting-voice" class="mb-2 block font-black text-slate-700">音声の種類（日本語ボイス）</label>
+          <div class="flex gap-2">
+            <select
+              id="setting-voice"
+              class="min-w-0 flex-1 rounded-xl border-2 border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-700 focus:border-sky-500 focus:outline-none"
+            ></select>
             <button
+              id="test-voice-btn"
               type="button"
-              data-read-mode="kuku"
-              class="read-mode-btn rounded-2xl border-2 border-sky-500 bg-sky-50 py-3 font-black text-sky-900"
+              class="btn-pop shrink-0 rounded-xl bg-sky-100 px-3.5 py-2.5 text-xs font-black text-sky-700 hover:bg-sky-200"
             >
-              九九の読み<br /><span class="text-xs font-normal">例：さんしち、ろくろく</span>
+              🔊 ためし聞き
             </button>
-            <button
-              type="button"
-              data-read-mode="math"
-              class="read-mode-btn rounded-2xl border-2 border-slate-200 bg-white py-3 font-black text-slate-700"
-            >
-              数式読み<br /><span class="text-xs font-normal">例：3かける7</span>
-            </button>
+          </div>
+          <p class="mt-1.5 text-xs font-bold text-slate-400">
+            端末に入っている日本語ボイスから聞きやすい声を選べます。
+          </p>
+        </div>
+
+        <!-- 読み方 -->
+        <div>
+          <div class="mb-2 font-black text-slate-700">読み上げかた</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-read-mode="kuku" class="read-mode-btn rounded-2xl border-2 py-3 font-black">九九の読み</button>
+            <button type="button" data-read-mode="math" class="read-mode-btn rounded-2xl border-2 py-3 font-black">数式読み</button>
           </div>
         </div>
 
-        <!-- 答えの音声読み上げ -->
-        <div class="flex items-center justify-between rounded-2xl bg-slate-50 p-3.5">
-          <div>
-            <div class="font-black text-slate-800">答えの音声読み上げ</div>
-            <div class="text-xs text-slate-500">答えを表示したとき「にじゅういち」と読みます</div>
-          </div>
-          <input id="setting-speak-answer" type="checkbox" class="h-6 w-6 accent-emerald-500" />
-        </div>
-
-        <!-- 答えの表示／隠す -->
-        <div class="flex items-center justify-between rounded-2xl bg-slate-50 p-3.5">
-          <div>
-            <div class="font-black text-slate-800">答えを最初から表示する</div>
-            <div class="text-xs text-slate-500">OFFにすると耳だけで練習できます</div>
-          </div>
-          <input id="setting-show-answer" type="checkbox" class="h-6 w-6 accent-sky-500" />
+        <!-- トグル設定 -->
+        <div class="flex flex-col gap-3 rounded-2xl bg-slate-50 p-4">
+          <label class="flex cursor-pointer items-center justify-between gap-3">
+            <span class="font-bold text-slate-700">判定時に答えも読み上げる</span>
+            <input id="setting-speak-answer" type="checkbox" class="h-5 w-5 accent-sky-500" />
+          </label>
+          <label class="flex cursor-pointer items-center justify-between gap-3">
+            <span class="font-bold text-slate-700">最初から答えを表示する</span>
+            <input id="setting-show-answer" type="checkbox" class="h-5 w-5 accent-sky-500" />
+          </label>
         </div>
 
         <!-- 自動つぎへ -->
         <div>
-          <label class="mb-2 block font-black text-slate-700">自動つぎへ（〇/×を押したあと）</label>
+          <div class="mb-2 font-black text-slate-700">判定後の「つぎへ」</div>
           <div class="grid grid-cols-4 gap-2">
-            <button type="button" data-auto-next="0" class="auto-next-btn rounded-xl border-2 border-sky-500 bg-sky-50 py-2.5 font-black text-sky-900">手動</button>
-            <button type="button" data-auto-next="2" class="auto-next-btn rounded-xl border-2 border-slate-200 bg-white py-2.5 font-black text-slate-700">2秒</button>
-            <button type="button" data-auto-next="3" class="auto-next-btn rounded-xl border-2 border-slate-200 bg-white py-2.5 font-black text-slate-700">3秒</button>
-            <button type="button" data-auto-next="5" class="auto-next-btn rounded-xl border-2 border-slate-200 bg-white py-2.5 font-black text-slate-700">5秒</button>
+            <button type="button" data-auto-next="0" class="auto-next-btn rounded-xl border-2 py-2.5 font-black">手動</button>
+            <button type="button" data-auto-next="2" class="auto-next-btn rounded-xl border-2 py-2.5 font-black">2秒</button>
+            <button type="button" data-auto-next="3" class="auto-next-btn rounded-xl border-2 py-2.5 font-black">3秒</button>
+            <button type="button" data-auto-next="5" class="auto-next-btn rounded-xl border-2 py-2.5 font-black">5秒</button>
           </div>
         </div>
 
-        <!-- 読み上げ速度 -->
-        <div>
-          <div class="mb-1 flex justify-between font-black text-slate-700">
-            <span>読み上げ速度</span>
-            <span id="rate-label">1.0x</span>
+        <!-- 速度・音量 -->
+        <div class="flex flex-col gap-4">
+          <div>
+            <div class="mb-1 flex justify-between font-black text-slate-700">
+              <span>よみあげ速度</span>
+              <span id="rate-label" class="text-sky-600">0.88x</span>
+            </div>
+            <input id="setting-rate" type="range" min="0.6" max="1.3" step="0.02" value="0.88" class="w-full accent-sky-500" />
           </div>
-          <input id="setting-rate" type="range" min="0.6" max="1.5" step="0.1" value="1.0" class="w-full accent-sky-500" />
-        </div>
-
-        <!-- 音量 -->
-        <div>
-          <div class="mb-1 flex justify-between font-black text-slate-700">
-            <span>音量</span>
-            <span id="volume-label">100%</span>
+          <div>
+            <div class="mb-1 flex justify-between font-black text-slate-700">
+              <span>おんりょう</span>
+              <span id="volume-label" class="text-sky-600">100%</span>
+            </div>
+            <input id="setting-volume" type="range" min="0" max="1" step="0.05" value="1" class="w-full accent-sky-500" />
           </div>
-          <input id="setting-volume" type="range" min="0" max="1" step="0.1" value="1.0" class="w-full accent-sky-500" />
         </div>
-
-        <!-- テスト読み上げ -->
-        <button
-          id="test-voice-btn"
-          type="button"
-          class="w-full rounded-2xl border-2 border-amber-300 bg-amber-50 py-3 font-black text-amber-900 hover:bg-amber-100"
-        >
-          🔊 この設定でテスト読み上げ
-        </button>
       </div>
     </div>
   </div>
 
   <script>
-    /**
-     * 九九の伝統的な読み方テーブル [段][掛ける数]
-     * 1〜9の段に対応
-     */
+    const VOICE_STORAGE_KEY = 'kuku_trainer_voice_uri';
+
+    // 九九の読みテーブル（1〜9の段）
     const KUKU_READINGS = {
-      1: { 1: 'いんいち', 2: 'いんに', 3: 'いんさん', 4: 'いんし', 5: 'いんご', 6: 'いんろく', 7: 'いんしち', 8: 'いんはち', 9: 'いんく' },
-      2: { 1: 'にいち', 2: 'ににん', 3: 'にさんが', 4: 'にし', 5: 'にご', 6: 'にろく', 7: 'にしち', 8: 'にはち', 9: 'にく' },
-      3: { 1: 'さんいち', 2: 'さんに', 3: 'さざんが', 4: 'さんし', 5: 'さんご', 6: 'さぶろく', 7: 'さんしち', 8: 'さんぱ', 9: 'さんく' },
-      4: { 1: 'しいち', 2: 'しに', 3: 'しさん', 4: 'しし', 5: 'しご', 6: 'しろく', 7: 'しち', 8: 'しは', 9: 'しく' },
-      5: { 1: 'ごいち', 2: 'ごに', 3: 'ごさん', 4: 'ごし', 5: 'ごご', 6: 'ごろく', 7: 'ごしち', 8: 'ごは', 9: 'ごっく' },
-      6: { 1: 'ろくいち', 2: 'ろくに', 3: 'ろくさん', 4: 'ろくし', 5: 'ろくご', 6: 'ろくろく', 7: 'ろくしち', 8: 'ろくは', 9: 'ろっく' },
-      7: { 1: 'しちいち', 2: 'しちに', 3: 'しちさん', 4: 'しちし', 5: 'しちご', 6: 'しちろく', 7: 'しちしち', 8: 'しちは', 9: 'しちく' },
-      8: { 1: 'はちいち', 2: 'はちに', 3: 'はちさん', 4: 'はちし', 5: 'はちご', 6: 'はちろく', 7: 'はちしち', 8: 'はっぱ', 9: 'はっく' },
-      9: { 1: 'くいち', 2: 'くに', 3: 'くさん', 4: 'くし', 5: 'くご', 6: 'くろく', 7: 'くしち', 8: 'くは', 9: 'くっく' }
+      1: ['', 'いんいち', 'いんに', 'いんさん', 'いんし', 'いんご', 'いんろく', 'いんしち', 'いんはち', 'いんく'],
+      2: ['', 'にいち', 'にに', 'にさん', 'にし', 'にご', 'にろく', 'にしち', 'にはち', 'にく'],
+      3: ['', 'さんいち', 'さんに', 'さんざん', 'さんし', 'さんご', 'さぶろく', 'さんしち', 'さんぱ', 'さんく'],
+      4: ['', 'しいち', 'しに', 'しさん', 'しし', 'しご', 'しろく', 'ししち', 'しわ', 'しく'],
+      5: ['', 'ごいち', 'ごに', 'ごさん', 'ごし', 'ごご', 'ごろく', 'ごしち', 'ごは', 'ごく'],
+      6: ['', 'ろくいち', 'ろくに', 'ろくさん', 'ろくし', 'ろくご', 'ろくろく', 'ろくしち', 'ろくは', 'ろっく'],
+      7: ['', 'しちいち', 'しちに', 'しちさん', 'しちし', 'しちご', 'しちろく', 'しちしち', 'しちはち', 'しちく'],
+      8: ['', 'はちいち', 'はちに', 'はちさん', 'はちし', 'はちご', 'はちろく', 'はちしち', 'はっぱ', 'はっく'],
+      9: ['', 'くいち', 'くに', 'くさん', 'くし', 'くご', 'くろく', 'くしち', 'くは', 'くく'],
     };
 
     /**
-     * 答えの日本語読み（1〜81）
+     * 1〜81の数字を日本語の読み（ひらがな）に変換
      */
     function numberToJapaneseReading(num) {
       const ones = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
-      const tens = ['', 'じゅう', 'にじゅう', 'さんじゅう', 'よんじゅう', 'ごじゅう', 'ろくじゅう', 'ななじゅう', 'はちじゅう', 'きゅうじゅう'];
-      if (num < 10) return ones[num];
+      const tens = ['', 'じゅう', 'にじゅう', 'さんじゅう', 'よんじゅう', 'ごじゅう', 'ろくじゅう', 'ななじゅう', 'はちじゅう'];
+      if (num <= 0) return 'ぜろ';
       const t = Math.floor(num / 10);
       const o = num % 10;
-      return tens[t] + ones[o];
+      return `${tens[t] || ''}${ones[o] || ''}`;
     }
 
-    /**
-     * アプリ状態
-     */
+    // 保存済みボイスURIの復元
+    let savedVoiceURI = '';
+    try {
+      savedVoiceURI = localStorage.getItem(VOICE_STORAGE_KEY) || '';
+    } catch (err) {
+      console.warn('localStorage読み込みに失敗しました:', err);
+    }
+
+    // アプリ状態
     const state = {
-      selectedDans: new Set([2, 3]),
+      selectedDans: new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]),
       mode: 'once', // 'once' | 'endless'
-      settings: {
-        readMode: 'kuku', // 'kuku' | 'math'
-        speakAnswer: true,
-        showAnswer: true,
-        autoNextSec: 0, // 0, 2, 3, 5
-        rate: 1.0,
-        volume: 1.0
-      },
+      isReviewMode: false,
       queue: [],
       currentIndex: 0,
       currentQuestion: null,
-      isReviewMode: false,
-      answerRevealed: false,
+      answerRevealed: true,
       history: [],
       correctCount: 0,
       wrongCount: 0,
+      speechSupported: typeof window !== 'undefined' && 'speechSynthesis' in window,
+      availableJaVoices: [],
+      speakTimer: null,
       autoNextTimer: null,
       countdownInterval: null,
-      speechSupported: 'speechSynthesis' in window
+      settings: {
+        readMode: 'kuku', // 'kuku' | 'math'
+        speakAnswer: false,
+        showAnswer: true,
+        autoNextSec: 0,
+        rate: 0.88,
+        volume: 1.0,
+        voiceURI: savedVoiceURI,
+      },
     };
 
     // DOM参照
@@ -530,16 +433,16 @@
       resultView: document.getElementById('result-view'),
       danGrid: document.getElementById('dan-grid'),
       allDanBtn: document.getElementById('all-dan-btn'),
-      startBtn: document.getElementById('start-btn'),
       summaryText: document.getElementById('summary-text'),
       quickToggleAnswerBtn: document.getElementById('quick-toggle-answer-btn'),
+      startBtn: document.getElementById('start-btn'),
       modeBadge: document.getElementById('mode-badge'),
       reviewBadge: document.getElementById('review-badge'),
       progressLabel: document.getElementById('progress-label'),
-      progressBarWrap: document.getElementById('progress-bar-wrap'),
-      progressBar: document.getElementById('progress-bar'),
       correctCount: document.getElementById('correct-count'),
       wrongCount: document.getElementById('wrong-count'),
+      progressBarWrap: document.getElementById('progress-bar-wrap'),
+      progressBar: document.getElementById('progress-bar'),
       danTag: document.getElementById('dan-tag'),
       questionText: document.getElementById('question-text'),
       readingHint: document.getElementById('reading-hint'),
@@ -556,8 +459,8 @@
       speakAnswerBtn: document.getElementById('speak-answer-btn'),
       markCorrectBtn: document.getElementById('mark-correct-btn'),
       markWrongBtn: document.getElementById('mark-wrong-btn'),
-      nextBtn: document.getElementById('next-btn'),
       finishNowBtn: document.getElementById('finish-now-btn'),
+      nextBtn: document.getElementById('next-btn'),
       resultEmoji: document.getElementById('result-emoji'),
       resultMessage: document.getElementById('result-message'),
       resTotal: document.getElementById('res-total'),
@@ -567,37 +470,77 @@
       reviewCount: document.getElementById('review-count'),
       backToSetupBtn: document.getElementById('back-to-setup-btn'),
       historyList: document.getElementById('history-list'),
-      settingsModal: document.getElementById('settings-modal'),
       openSettingsBtn: document.getElementById('open-settings-btn'),
       closeSettingsBtn: document.getElementById('close-settings-btn'),
+      settingsModal: document.getElementById('settings-modal'),
       settingSpeakAnswer: document.getElementById('setting-speak-answer'),
       settingShowAnswer: document.getElementById('setting-show-answer'),
       settingRate: document.getElementById('setting-rate'),
       rateLabel: document.getElementById('rate-label'),
       settingVolume: document.getElementById('setting-volume'),
       volumeLabel: document.getElementById('volume-label'),
-      testVoiceBtn: document.getElementById('test-voice-btn')
+      settingVoice: document.getElementById('setting-voice'),
+      testVoiceBtn: document.getElementById('test-voice-btn'),
     };
 
     /**
-     * 音声合成チェック
+     * 音声読み上げ対応状況・ミュート状態のチェック
      */
     function checkSpeechSupport() {
       if (!state.speechSupported) {
+        els.warningText.textContent = 'お使いのブラウザは音声読み上げに対応していません。';
         els.warning.classList.remove('hidden');
-        els.warningText.textContent = 'このブラウザは音声読み上げ（speechSynthesis）に対応していません。';
-        return;
-      }
-      if (state.settings.volume === 0) {
+      } else if (state.settings.volume <= 0) {
+        els.warningText.textContent = '音量が 0%（ミュート）になっています。';
         els.warning.classList.remove('hidden');
-        els.warningText.textContent = '音量が0%（ミュート）に設定されています。設定から音量を上げてください。';
       } else {
         els.warning.classList.add('hidden');
       }
     }
 
     /**
+     * 端末の日本語ボイス一覧を取得してドロップダウンを更新
+     */
+    function populateVoiceList() {
+      if (!state.speechSupported) return;
+      const voices = window.speechSynthesis.getVoices();
+      const jaVoices = voices.filter(
+        (v) => v.lang && v.lang.toLowerCase().startsWith('ja')
+      );
+      state.availableJaVoices = jaVoices;
+
+      const currentVal = state.settings.voiceURI || '';
+      els.settingVoice.innerHTML = '';
+
+      if (jaVoices.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '（端末の標準ボイス）';
+        els.settingVoice.appendChild(opt);
+        return;
+      }
+
+      jaVoices.forEach((voice) => {
+        const opt = document.createElement('option');
+        opt.value = voice.voiceURI || voice.name;
+        const label = voice.localService ? '端末内' : 'ネットワーク';
+        opt.textContent = `${voice.name}（${label}）`;
+        els.settingVoice.appendChild(opt);
+      });
+
+      const exists = jaVoices.some((v) => (v.voiceURI || v.name) === currentVal);
+      if (exists) {
+        els.settingVoice.value = currentVal;
+      } else {
+        const first = jaVoices[0].voiceURI || jaVoices[0].name;
+        els.settingVoice.value = first;
+        state.settings.voiceURI = first;
+      }
+    }
+
+    /**
      * 日本語音声を安全に読み上げる
+     * iOS / Safari 対策として cancel() 後に 30ms の間を置く
      */
     function speak(text, onEndCallback = null) {
       if (!state.speechSupported || state.settings.volume <= 0) {
@@ -605,24 +548,41 @@
         return;
       }
       try {
+        if (state.speakTimer) {
+          clearTimeout(state.speakTimer);
+          state.speakTimer = null;
+        }
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'ja-JP';
-        utter.rate = state.settings.rate;
-        utter.volume = state.settings.volume;
 
-        const voices = window.speechSynthesis.getVoices();
-        const jaVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ja'));
-        if (jaVoice) utter.voice = jaVoice;
+        state.speakTimer = setTimeout(() => {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'ja-JP';
+          utter.rate = state.settings.rate;
+          utter.volume = state.settings.volume;
 
-        utter.onend = () => {
-          if (onEndCallback) onEndCallback();
-        };
-        utter.onerror = () => {
-          if (onEndCallback) onEndCallback();
-        };
+          const voices =
+            state.availableJaVoices.length > 0
+              ? state.availableJaVoices
+              : window.speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith('ja'));
 
-        window.speechSynthesis.speak(utter);
+          const selected = voices.find(
+            (v) => (v.voiceURI || v.name) === state.settings.voiceURI
+          );
+          if (selected) {
+            utter.voice = selected;
+          } else if (voices.length > 0) {
+            utter.voice = voices[0];
+          }
+
+          utter.onend = () => {
+            if (onEndCallback) onEndCallback();
+          };
+          utter.onerror = () => {
+            if (onEndCallback) onEndCallback();
+          };
+
+          window.speechSynthesis.speak(utter);
+        }, 30);
       } catch (err) {
         console.error('音声読み上げエラー:', err);
         if (onEndCallback) onEndCallback();
@@ -676,7 +636,6 @@
     function updateSetupUI() {
       els.startBtn.disabled = state.selectedDans.size === 0;
 
-      // モードボタン
       document.querySelectorAll('.mode-btn').forEach((btn) => {
         const isActive = btn.dataset.mode === state.mode;
         btn.className = `mode-btn btn-pop flex flex-col items-start rounded-2xl border-2 p-4 text-left shadow-sm ${
@@ -717,7 +676,7 @@
         answer: dan * multiplier,
         kukuReading: KUKU_READINGS[dan][multiplier],
         mathReading: `${dan}かける${multiplier}`,
-        answerReading: numberToJapaneseReading(dan * multiplier)
+        answerReading: numberToJapaneseReading(dan * multiplier),
       };
     }
 
@@ -750,6 +709,7 @@
       els.setupView.classList.add('hidden');
       els.resultView.classList.add('hidden');
       els.quizView.classList.remove('hidden');
+      els.quizView.classList.add('flex');
 
       els.modeBadge.textContent = state.mode === 'once' ? '1周モード' : 'エンドレスモード';
       els.reviewBadge.classList.toggle('hidden', !isReview);
@@ -780,7 +740,6 @@
       const q = state.currentQuestion;
       state.answerRevealed = state.settings.showAnswer;
 
-      // 進捗表示
       if (state.mode === 'once' || state.isReviewMode) {
         els.progressLabel.textContent = `${state.currentIndex + 1} / ${state.queue.length}問`;
         const pct = Math.round((state.currentIndex / state.queue.length) * 100);
@@ -802,8 +761,6 @@
 
       updateAnswerVisibility();
       updateHideAnswerButtonUI();
-
-      // 音声読み上げ
       speakQuestion();
     }
 
@@ -866,11 +823,9 @@
       els.correctCount.textContent = String(state.correctCount);
       els.wrongCount.textContent = String(state.wrongCount);
 
-      // 答えを表示
       state.answerRevealed = true;
       updateAnswerVisibility();
 
-      // 答えの読み上げ＆自動つぎへ
       const afterSpeak = () => {
         if (state.settings.autoNextSec > 0) {
           startAutoNextCountdown(state.settings.autoNextSec);
@@ -920,10 +875,14 @@
      */
     function showResults() {
       clearAutoNextTimers();
-      window.speechSynthesis && window.speechSynthesis.cancel();
+      if (state.speechSupported) {
+        window.speechSynthesis.cancel();
+      }
 
       els.quizView.classList.add('hidden');
+      els.quizView.classList.remove('flex');
       els.resultView.classList.remove('hidden');
+      els.resultView.classList.add('flex');
 
       const total = state.history.length;
       const correct = state.correctCount;
@@ -944,7 +903,6 @@
         els.resultMessage.textContent = 'まちがえた問題を復習して、もっとばっちりになろう！';
       }
 
-      // まちがえた問題（重複排除）
       const wrongMap = new Map();
       state.history.forEach((item) => {
         if (!item.isCorrect) {
@@ -961,10 +919,10 @@
         els.reviewWrongBtn.classList.add('hidden');
       }
 
-      // 履歴リスト描画
       els.historyList.innerHTML = '';
       if (state.history.length === 0) {
-        els.historyList.innerHTML = '<div class="rounded-2xl bg-slate-50 p-4 text-center text-sm font-bold text-slate-400">きろくはありません</div>';
+        els.historyList.innerHTML =
+          '<div class="rounded-2xl bg-slate-50 p-4 text-center text-sm font-bold text-slate-400">きろくはありません</div>';
         return;
       }
 
@@ -1008,16 +966,16 @@
       els.settingSpeakAnswer.checked = state.settings.speakAnswer;
       els.settingShowAnswer.checked = state.settings.showAnswer;
       els.settingRate.value = String(state.settings.rate);
-      els.rateLabel.textContent = `${state.settings.rate.toFixed(1)}x`;
+      els.rateLabel.textContent = `${state.settings.rate.toFixed(2)}x`;
       els.settingVolume.value = String(state.settings.volume);
       els.volumeLabel.textContent = `${Math.round(state.settings.volume * 100)}%`;
+      populateVoiceList();
     }
 
     /**
      * イベント登録
      */
     function bindEvents() {
-      // 全段ミックス
       els.allDanBtn.addEventListener('click', () => {
         if (state.selectedDans.size === 9) {
           state.selectedDans.clear();
@@ -1028,7 +986,6 @@
         updateSetupUI();
       });
 
-      // モード切替
       document.querySelectorAll('.mode-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.mode = btn.dataset.mode;
@@ -1036,19 +993,14 @@
         });
       });
 
-      // クイック答え表示切替
       els.quickToggleAnswerBtn.addEventListener('click', () => {
         state.settings.showAnswer = !state.settings.showAnswer;
         updateSetupUI();
       });
 
-      // スタート
       els.startBtn.addEventListener('click', () => startSession(null, false));
-
-      // もう一度聞く
       els.replayBtn.addEventListener('click', speakQuestion);
 
-      // 答えを見る
       els.revealAnswerBtn.addEventListener('click', () => {
         state.answerRevealed = true;
         updateAnswerVisibility();
@@ -1057,7 +1009,6 @@
         }
       });
 
-      // 耳だけモード切替
       els.toggleHideAnswerBtn.addEventListener('click', () => {
         state.settings.showAnswer = !state.settings.showAnswer;
         state.answerRevealed = state.settings.showAnswer;
@@ -1066,7 +1017,6 @@
         updateSetupUI();
       });
 
-      // 答えを読む
       els.speakAnswerBtn.addEventListener('click', () => {
         if (!state.currentQuestion) return;
         state.answerRevealed = true;
@@ -1074,23 +1024,17 @@
         speak(state.currentQuestion.answerReading);
       });
 
-      // 〇 / ×
       els.markCorrectBtn.addEventListener('click', () => recordResult(true));
       els.markWrongBtn.addEventListener('click', () => recordResult(false));
-
-      // つぎへ
       els.nextBtn.addEventListener('click', goNextQuestion);
-
-      // 結果を見る
       els.finishNowBtn.addEventListener('click', showResults);
 
-      // だん選びへ戻る
       els.backToSetupBtn.addEventListener('click', () => {
         els.resultView.classList.add('hidden');
+        els.resultView.classList.remove('flex');
         els.setupView.classList.remove('hidden');
       });
 
-      // 設定モーダル
       els.openSettingsBtn.addEventListener('click', () => {
         syncSettingsModal();
         els.settingsModal.classList.remove('hidden');
@@ -1137,7 +1081,7 @@
 
       els.settingRate.addEventListener('input', (e) => {
         state.settings.rate = Number(e.target.value);
-        els.rateLabel.textContent = `${state.settings.rate.toFixed(1)}x`;
+        els.rateLabel.textContent = `${state.settings.rate.toFixed(2)}x`;
       });
 
       els.settingVolume.addEventListener('input', (e) => {
@@ -1146,8 +1090,17 @@
         checkSpeechSupport();
       });
 
+      els.settingVoice.addEventListener('change', (e) => {
+        state.settings.voiceURI = e.target.value;
+        try {
+          localStorage.setItem(VOICE_STORAGE_KEY, e.target.value);
+        } catch (err) {
+          console.warn('localStorage保存に失敗しました:', err);
+        }
+      });
+
       els.testVoiceBtn.addEventListener('click', () => {
-        const sample = state.settings.readMode === 'kuku' ? 'さんしち、にじゅういち' : '3かける7、にじゅういち';
+        const sample = state.settings.readMode === 'kuku' ? 'しちはち' : '7かける8';
         speak(sample);
       });
     }
@@ -1157,8 +1110,9 @@
     updateSetupUI();
     bindEvents();
     checkSpeechSupport();
+    populateVoiceList();
     if (state.speechSupported && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
-      window.speechSynthesis.onvoiceschanged = () => {};
+      window.speechSynthesis.onvoiceschanged = populateVoiceList;
     }
   </script>
 </body>

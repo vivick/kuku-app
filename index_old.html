@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>九九ミックス出題アプリ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Zen Maru Gothic"', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 子ども向けの手触り感とアニメーション */
+    .btn-pop {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .btn-pop:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease-out forwards;
+    }
+    /* プログレスバーの滑らかな遷移 */
+    .progress-fill {
+      transition: width 0.3s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-sky-100 via-amber-50 to-orange-100 text-slate-800 antialiased selection:bg-amber-300">
+  <!-- メインコンテナ -->
+  <div class="mx-auto max-w-3xl px-4 py-5 sm:py-8">
+    <!-- ヘッダー -->
+    <header class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white/90 px-5 py-4 shadow-md ring-2 ring-amber-200">
+      <div class="flex items-center gap-3">
+        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400 text-2xl font-black text-white shadow-sm">
+          9×9
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-tight text-slate-800 sm:text-2xl">
+            九九ミックス出題
+          </h1>
+          <p class="text-xs font-bold text-slate-500 sm:text-sm">
+            耳で聞いて、声に出して宿題クリア！
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="open-settings-btn"
+          type="button"
+          class="btn-pop flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-100"
+          aria-label="設定を開く"
+        >
+          <span>⚙️</span>
+          <span>せってい</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 音声未対応・ミュート警告バナー -->
+    <div
+      id="speech-warning"
+      role="alert"
+      class="mb-5 hidden rounded-3xl border-2 border-rose-300 bg-rose-50 px-5 py-4 text-sm font-bold text-rose-800 shadow-sm"
+    >
+      <div class="flex items-start gap-3">
+        <span class="text-xl">🔇</span>
+        <div class="space-y-1">
+          <p id="speech-warning-text">
+            お使いのブラウザは音声読み上げに対応していないか、ミュートになっています。
+          </p>
+          <p class="text-xs font-normal text-rose-700">
+            画面に表示される問題を見て、声に出して練習してください。端末の消音（マナー）モードもご確認ください。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 画面1：出題準備（段・モード選択） -->
+    <!-- ========================================================= -->
+    <section id="setup-view" class="space-y-5 rounded-3xl bg-white/95 p-5 shadow-lg ring-2 ring-sky-200 sm:p-7">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-black text-slate-800 sm:text-xl">
+          1. だんを えらぼう
+        </h2>
+        <button
+          id="all-dan-btn"
+          type="button"
+          class="btn-pop rounded-2xl border-2 border-amber-400 bg-amber-100 px-4 py-2 text-sm font-black text-amber-900 shadow-sm hover:bg-amber-200"
+        >
+          ✨ 全段ミックス（1〜9）
+        </button>
+      </div>
+
+      <!-- 1の段〜9の段ボタン -->
+      <div id="dan-grid" class="grid grid-cols-3 gap-3 sm:grid-cols-5">
+        <!-- JSで生成 -->
+      </div>
+
+      <!-- 出題モード選択 -->
+      <div class="pt-2">
+        <h2 class="mb-3 text-lg font-black text-slate-800 sm:text-xl">
+          2. もんだいモード
+        </h2>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            data-mode="once"
+            class="mode-btn btn-pop flex flex-col items-start rounded-2xl border-2 border-sky-500 bg-sky-50 p-4 text-left shadow-sm"
+          >
+            <span class="text-base font-black text-sky-900">📋 1周（シャッフル）</span>
+            <span class="mt-0.5 text-xs font-bold text-sky-700">
+              えらんだ段×1〜9を ぜんぶ1回ずつ出題
+            </span>
+          </button>
+          <button
+            type="button"
+            data-mode="endless"
+            class="mode-btn btn-pop flex flex-col items-start rounded-2xl border-2 border-slate-200 bg-white p-4 text-left shadow-sm hover:border-sky-300"
+          >
+            <span class="text-base font-black text-slate-800">♾️ エンドレス</span>
+            <span class="mt-0.5 text-xs font-bold text-slate-500">
+              とちゅうで やめるまで ずっとランダム出題
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- クイック設定サマリー -->
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-xs font-bold text-slate-600 ring-1 ring-slate-200 sm:text-sm">
+        <div id="summary-text">読み方：九九の読み ／ 答え：表示 ／ 自動：手動</div>
+        <button
+          id="quick-toggle-answer-btn"
+          type="button"
+          class="rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-sky-700 ring-1 ring-sky-200 hover:bg-sky-50"
+        >
+          答え表示を切替
+        </button>
+      </div>
+
+      <!-- スタートボタン -->
+      <button
+        id="start-btn"
+        type="button"
+        disabled
+        class="btn-pop w-full rounded-3xl bg-gradient-to-r from-emerald-500 to-teal-500 py-4 text-xl font-black text-white shadow-lg shadow-emerald-200 hover:from-emerald-600 hover:to-teal-600 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        🚀 しゅくだいを はじめる
+      </button>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 画面2：出題中 -->
+    <!-- ========================================================= -->
+    <section id="quiz-view" class="hidden space-y-5 rounded-3xl bg-white/95 p-5 shadow-lg ring-2 ring-amber-200 sm:p-7">
+      <!-- ステータスバー -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="mode-badge" class="rounded-full bg-sky-100 px-3 py-1 text-xs font-black text-sky-800">
+            1周モード
+          </span>
+          <span id="review-badge" class="hidden rounded-full bg-rose-100 px-3 py-1 text-xs font-black text-rose-800">
+            復習中
+          </span>
+          <span id="progress-label" class="text-sm font-black text-slate-600">
+            1 / 9問
+          </span>
+        </div>
+        <div class="flex items-center gap-3 text-sm font-black">
+          <span class="rounded-full bg-emerald-100 px-3 py-1 text-emerald-700">
+            〇 <span id="correct-count">0</span>
+          </span>
+          <span class="rounded-full bg-rose-100 px-3 py-1 text-rose-700">
+            × <span id="wrong-count">0</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 進捗バー（1周モード時） -->
+      <div id="progress-bar-wrap" class="h-3 w-full overflow-hidden rounded-full bg-slate-100">
+        <div id="progress-bar" class="progress-fill h-full w-0 rounded-full bg-gradient-to-r from-sky-400 to-emerald-400"></div>
+      </div>
+
+      <!-- 問題カード -->
+      <div class="relative flex min-h-[240px] flex-col items-center justify-center rounded-3xl border-2 border-amber-200 bg-gradient-to-br from-amber-50 via-white to-sky-50 p-6 text-center shadow-inner sm:min-h-[280px]">
+        <div id="dan-tag" class="mb-2 rounded-full bg-amber-400/20 px-4 py-1 text-sm font-black text-amber-800">
+          3の段
+        </div>
+
+        <!-- 数式表示 -->
+        <div id="question-text" class="animate-pop text-5xl font-black tracking-wider text-slate-800 sm:text-7xl">
+          3 × 7
+        </div>
+
+        <!-- 読み方ヒント -->
+        <div id="reading-hint" class="mt-2 text-base font-bold text-slate-500 sm:text-lg">
+          （さんしち）
+        </div>
+
+        <!-- 答えエリア -->
+        <div class="mt-5 min-h-[56px]">
+          <button
+            id="reveal-answer-btn"
+            type="button"
+            class="btn-pop rounded-2xl border-2 border-amber-300 bg-amber-100 px-6 py-2.5 text-base font-black text-amber-900 hover:bg-amber-200"
+          >
+            👀 こたえを みる
+          </button>
+          <div id="answer-display" class="animate-pop hidden items-center justify-center gap-3">
+            <span class="text-4xl font-black text-emerald-600 sm:text-5xl">= <span id="answer-value">21</span></span>
+            <span id="answer-reading" class="rounded-xl bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">
+              にじゅういち
+            </span>
+          </div>
+        </div>
+
+        <!-- 自動つぎへカウントダウン表示 -->
+        <div id="auto-next-indicator" class="mt-3 hidden text-xs font-bold text-sky-700">
+          ⏱️ <span id="countdown-sec">3</span>秒後に つぎのもんだいへ…
+        </div>
+      </div>
+
+      <!-- 音声コントロール -->
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <button
+          id="replay-btn"
+          type="button"
+          class="btn-pop col-span-2 flex items-center justify-center gap-2 rounded-2xl border-2 border-sky-300 bg-sky-50 py-3.5 text-base font-black text-sky-900 shadow-sm hover:bg-sky-100 sm:col-span-2"
+        >
+          <span>🔊</span>
+          <span>もういちど きく</span>
+        </button>
+        <button
+          id="toggle-hide-answer-btn"
+          type="button"
+          class="btn-pop flex items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white py-3.5 text-sm font-black text-slate-700 shadow-sm hover:bg-slate-50"
+        >
+          <span id="hide-answer-icon">🙈</span>
+          <span id="hide-answer-label">耳だけモード</span>
+        </button>
+        <button
+          id="speak-answer-btn"
+          type="button"
+          class="btn-pop flex items-center justify-center gap-1.5 rounded-2xl border-2 border-emerald-200 bg-emerald-50 py-3.5 text-sm font-black text-emerald-800 shadow-sm hover:bg-emerald-100"
+        >
+          <span>💬</span>
+          <span>答えを読む</span>
+        </button>
+      </div>
+
+      <!-- 〇 / × 判定ボタン -->
+      <div class="grid grid-cols-2 gap-4">
+        <button
+          id="mark-correct-btn"
+          type="button"
+          class="btn-pop flex flex-col items-center justify-center rounded-3xl bg-gradient-to-b from-emerald-400 to-emerald-500 py-5 text-white shadow-lg shadow-emerald-200 hover:from-emerald-500 hover:to-emerald-600"
+        >
+          <span class="text-4xl font-black leading-none">〇</span>
+          <span class="mt-1 text-sm font-black">できた！</span>
+        </button>
+        <button
+          id="mark-wrong-btn"
+          type="button"
+          class="btn-pop flex flex-col items-center justify-center rounded-3xl bg-gradient-to-b from-rose-400 to-rose-500 py-5 text-white shadow-lg shadow-rose-200 hover:from-rose-500 hover:to-rose-600"
+        >
+          <span class="text-4xl font-black leading-none">×</span>
+          <span class="mt-1 text-sm font-black">まちがえた</span>
+        </button>
+      </div>
+
+      <!-- 下部アクション -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <button
+          id="finish-now-btn"
+          type="button"
+          class="btn-pop rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 py-3 text-sm font-black text-slate-700 hover:bg-slate-100"
+        >
+          けっかを みる / おわる
+        </button>
+        <button
+          id="next-btn"
+          type="button"
+          class="btn-pop rounded-2xl bg-slate-800 px-6 py-3 text-sm font-black text-white hover:bg-slate-900"
+        >
+          つぎへ →
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 画面3：結果・復習画面 -->
+    <!-- ========================================================= -->
+    <section id="result-view" class="hidden space-y-6 rounded-3xl bg-white/95 p-5 shadow-lg ring-2 ring-emerald-200 sm:p-7">
+      <div class="text-center">
+        <div id="result-emoji" class="text-5xl">🎉</div>
+        <h2 class="mt-2 text-2xl font-black text-slate-800 sm:text-3xl">
+          おつかれさま！けっか発表
+        </h2>
+        <p id="result-message" class="mt-1 text-sm font-bold text-slate-600">
+          よくがんばったね！
+        </p>
+      </div>
+
+      <!-- スコアカード -->
+      <div class="grid grid-cols-3 gap-3 text-center">
+        <div class="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
+          <div class="text-xs font-bold text-slate-500">といた数</div>
+          <div id="res-total" class="mt-1 text-3xl font-black text-slate-800">0</div>
+        </div>
+        <div class="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
+          <div class="text-xs font-bold text-emerald-700">できた (〇)</div>
+          <div id="res-correct" class="mt-1 text-3xl font-black text-emerald-600">0</div>
+        </div>
+        <div class="rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-200">
+          <div class="text-xs font-bold text-rose-700">まちがえた (×)</div>
+          <div id="res-wrong" class="mt-1 text-3xl font-black text-rose-600">0</div>
+        </div>
+      </div>
+
+      <!-- 復習アクション -->
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <button
+          id="review-wrong-btn"
+          type="button"
+          class="btn-pop hidden flex-1 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 py-4 text-base font-black text-white shadow-md hover:from-rose-600 hover:to-orange-600"
+        >
+          🔁 まちがえた問題だけ 復習する (<span id="review-count">0</span>問)
+        </button>
+        <button
+          id="back-to-setup-btn"
+          type="button"
+          class="btn-pop flex-1 rounded-2xl border-2 border-sky-300 bg-sky-50 py-4 text-base font-black text-sky-900 hover:bg-sky-100"
+        >
+          🏠 だん選びにもどる
+        </button>
+      </div>
+
+      <!-- 履歴リスト -->
+      <div>
+        <h3 class="mb-3 text-base font-black text-slate-800">もんだいの きろく</h3>
+        <div id="history-list" class="max-h-80 space-y-2 overflow-y-auto pr-1">
+          <!-- JSで生成 -->
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 設定モーダル -->
+  <!-- ========================================================= -->
+  <div
+    id="settings-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-title"
+  >
+    <div class="animate-pop w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl ring-2 ring-sky-200">
+      <div class="mb-5 flex items-center justify-between">
+        <h2 id="settings-title" class="text-xl font-black text-slate-800">
+          ⚙️ せってい
+        </h2>
+        <button
+          id="close-settings-btn"
+          type="button"
+          class="rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-black text-slate-600 hover:bg-slate-200"
+        >
+          ✕ とじる
+        </button>
+      </div>
+
+      <div class="space-y-5 text-sm">
+        <!-- 読み上げ方式 -->
+        <div>
+          <label class="mb-2 block font-black text-slate-700">読み上げ方式</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-read-mode="kuku"
+              class="read-mode-btn rounded-2xl border-2 border-sky-500 bg-sky-50 py-3 font-black text-sky-900"
+            >
+              九九の読み<br /><span class="text-xs font-normal">例：さんしち、ろくろく</span>
+            </button>
+            <button
+              type="button"
+              data-read-mode="math"
+              class="read-mode-btn rounded-2xl border-2 border-slate-200 bg-white py-3 font-black text-slate-700"
+            >
+              数式読み<br /><span class="text-xs font-normal">例：3かける7</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 答えの音声読み上げ -->
+        <div class="flex items-center justify-between rounded-2xl bg-slate-50 p-3.5">
+          <div>
+            <div class="font-black text-slate-800">答えの音声読み上げ</div>
+            <div class="text-xs text-slate-500">答えを表示したとき「にじゅういち」と読みます</div>
+          </div>
+          <input id="setting-speak-answer" type="checkbox" class="h-6 w-6 accent-emerald-500" />
+        </div>
+
+        <!-- 答えの表示／隠す -->
+        <div class="flex items-center justify-between rounded-2xl bg-slate-50 p-3.5">
+          <div>
+            <div class="font-black text-slate-800">答えを最初から表示する</div>
+            <div class="text-xs text-slate-500">OFFにすると耳だけで練習できます</div>
+          </div>
+          <input id="setting-show-answer" type="checkbox" class="h-6 w-6 accent-sky-500" />
+        </div>
+
+        <!-- 自動つぎへ -->
+        <div>
+          <label class="mb-2 block font-black text-slate-700">自動つぎへ（〇/×を押したあと）</label>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-auto-next="0" class="auto-next-btn rounded-xl border-2 border-sky-500 bg-sky-50 py-2.5 font-black text-sky-900">手動</button>
+            <button type="button" data-auto-next="2" class="auto-next-btn rounded-xl border-2 border-slate-200 bg-white py-2.5 font-black text-slate-700">2秒</button>
+            <button type="button" data-auto-next="3" class="auto-next-btn rounded-xl border-2 border-slate-200 bg-white py-2.5 font-black text-slate-700">3秒</button>
+            <button type="button" data-auto-next="5" class="auto-next-btn rounded-xl border-2 border-slate-200 bg-white py-2.5 font-black text-slate-700">5秒</button>
+          </div>
+        </div>
+
+        <!-- 読み上げ速度 -->
+        <div>
+          <div class="mb-1 flex justify-between font-black text-slate-700">
+            <span>読み上げ速度</span>
+            <span id="rate-label">1.0x</span>
+          </div>
+          <input id="setting-rate" type="range" min="0.6" max="1.5" step="0.1" value="1.0" class="w-full accent-sky-500" />
+        </div>
+
+        <!-- 音量 -->
+        <div>
+          <div class="mb-1 flex justify-between font-black text-slate-700">
+            <span>音量</span>
+            <span id="volume-label">100%</span>
+          </div>
+          <input id="setting-volume" type="range" min="0" max="1" step="0.1" value="1.0" class="w-full accent-sky-500" />
+        </div>
+
+        <!-- テスト読み上げ -->
+        <button
+          id="test-voice-btn"
+          type="button"
+          class="w-full rounded-2xl border-2 border-amber-300 bg-amber-50 py-3 font-black text-amber-900 hover:bg-amber-100"
+        >
+          🔊 この設定でテスト読み上げ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 九九の伝統的な読み方テーブル [段][掛ける数]
+     * 1〜9の段に対応
+     */
+    const KUKU_READINGS = {
+      1: { 1: 'いんいち', 2: 'いんに', 3: 'いんさん', 4: 'いんし', 5: 'いんご', 6: 'いんろく', 7: 'いんしち', 8: 'いんはち', 9: 'いんく' },
+      2: { 1: 'にいち', 2: 'ににん', 3: 'にさんが', 4: 'にし', 5: 'にご', 6: 'にろく', 7: 'にしち', 8: 'にはち', 9: 'にく' },
+      3: { 1: 'さんいち', 2: 'さんに', 3: 'さざんが', 4: 'さんし', 5: 'さんご', 6: 'さぶろく', 7: 'さんしち', 8: 'さんぱ', 9: 'さんく' },
+      4: { 1: 'しいち', 2: 'しに', 3: 'しさん', 4: 'しし', 5: 'しご', 6: 'しろく', 7: 'しち', 8: 'しは', 9: 'しく' },
+      5: { 1: 'ごいち', 2: 'ごに', 3: 'ごさん', 4: 'ごし', 5: 'ごご', 6: 'ごろく', 7: 'ごしち', 8: 'ごは', 9: 'ごっく' },
+      6: { 1: 'ろくいち', 2: 'ろくに', 3: 'ろくさん', 4: 'ろくし', 5: 'ろくご', 6: 'ろくろく', 7: 'ろくしち', 8: 'ろくは', 9: 'ろっく' },
+      7: { 1: 'しちいち', 2: 'しちに', 3: 'しちさん', 4: 'しちし', 5: 'しちご', 6: 'しちろく', 7: 'しちしち', 8: 'しちは', 9: 'しちく' },
+      8: { 1: 'はちいち', 2: 'はちに', 3: 'はちさん', 4: 'はちし', 5: 'はちご', 6: 'はちろく', 7: 'はちしち', 8: 'はっぱ', 9: 'はっく' },
+      9: { 1: 'くいち', 2: 'くに', 3: 'くさん', 4: 'くし', 5: 'くご', 6: 'くろく', 7: 'くしち', 8: 'くは', 9: 'くっく' }
+    };
+
+    /**
+     * 答えの日本語読み（1〜81）
+     */
+    function numberToJapaneseReading(num) {
+      const ones = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
+      const tens = ['', 'じゅう', 'にじゅう', 'さんじゅう', 'よんじゅう', 'ごじゅう', 'ろくじゅう', 'ななじゅう', 'はちじゅう', 'きゅうじゅう'];
+      if (num < 10) return ones[num];
+      const t = Math.floor(num / 10);
+      const o = num % 10;
+      return tens[t] + ones[o];
+    }
+
+    /**
+     * アプリ状態
+     */
+    const state = {
+      selectedDans: new Set([2, 3]),
+      mode: 'once', // 'once' | 'endless'
+      settings: {
+        readMode: 'kuku', // 'kuku' | 'math'
+        speakAnswer: true,
+        showAnswer: true,
+        autoNextSec: 0, // 0, 2, 3, 5
+        rate: 1.0,
+        volume: 1.0
+      },
+      queue: [],
+      currentIndex: 0,
+      currentQuestion: null,
+      isReviewMode: false,
+      answerRevealed: false,
+      history: [],
+      correctCount: 0,
+      wrongCount: 0,
+      autoNextTimer: null,
+      countdownInterval: null,
+      speechSupported: 'speechSynthesis' in window
+    };
+
+    // DOM参照
+    const els = {
+      warning: document.getElementById('speech-warning'),
+      warningText: document.getElementById('speech-warning-text'),
+      setupView: document.getElementById('setup-view'),
+      quizView: document.getElementById('quiz-view'),
+      resultView: document.getElementById('result-view'),
+      danGrid: document.getElementById('dan-grid'),
+      allDanBtn: document.getElementById('all-dan-btn'),
+      startBtn: document.getElementById('start-btn'),
+      summaryText: document.getElementById('summary-text'),
+      quickToggleAnswerBtn: document.getElementById('quick-toggle-answer-btn'),
+      modeBadge: document.getElementById('mode-badge'),
+      reviewBadge: document.getElementById('review-badge'),
+      progressLabel: document.getElementById('progress-label'),
+      progressBarWrap: document.getElementById('progress-bar-wrap'),
+      progressBar: document.getElementById('progress-bar'),
+      correctCount: document.getElementById('correct-count'),
+      wrongCount: document.getElementById('wrong-count'),
+      danTag: document.getElementById('dan-tag'),
+      questionText: document.getElementById('question-text'),
+      readingHint: document.getElementById('reading-hint'),
+      revealAnswerBtn: document.getElementById('reveal-answer-btn'),
+      answerDisplay: document.getElementById('answer-display'),
+      answerValue: document.getElementById('answer-value'),
+      answerReading: document.getElementById('answer-reading'),
+      autoNextIndicator: document.getElementById('auto-next-indicator'),
+      countdownSec: document.getElementById('countdown-sec'),
+      replayBtn: document.getElementById('replay-btn'),
+      toggleHideAnswerBtn: document.getElementById('toggle-hide-answer-btn'),
+      hideAnswerIcon: document.getElementById('hide-answer-icon'),
+      hideAnswerLabel: document.getElementById('hide-answer-label'),
+      speakAnswerBtn: document.getElementById('speak-answer-btn'),
+      markCorrectBtn: document.getElementById('mark-correct-btn'),
+      markWrongBtn: document.getElementById('mark-wrong-btn'),
+      nextBtn: document.getElementById('next-btn'),
+      finishNowBtn: document.getElementById('finish-now-btn'),
+      resultEmoji: document.getElementById('result-emoji'),
+      resultMessage: document.getElementById('result-message'),
+      resTotal: document.getElementById('res-total'),
+      resCorrect: document.getElementById('res-correct'),
+      resWrong: document.getElementById('res-wrong'),
+      reviewWrongBtn: document.getElementById('review-wrong-btn'),
+      reviewCount: document.getElementById('review-count'),
+      backToSetupBtn: document.getElementById('back-to-setup-btn'),
+      historyList: document.getElementById('history-list'),
+      settingsModal: document.getElementById('settings-modal'),
+      openSettingsBtn: document.getElementById('open-settings-btn'),
+      closeSettingsBtn: document.getElementById('close-settings-btn'),
+      settingSpeakAnswer: document.getElementById('setting-speak-answer'),
+      settingShowAnswer: document.getElementById('setting-show-answer'),
+      settingRate: document.getElementById('setting-rate'),
+      rateLabel: document.getElementById('rate-label'),
+      settingVolume: document.getElementById('setting-volume'),
+      volumeLabel: document.getElementById('volume-label'),
+      testVoiceBtn: document.getElementById('test-voice-btn')
+    };
+
+    /**
+     * 音声合成チェック
+     */
+    function checkSpeechSupport() {
+      if (!state.speechSupported) {
+        els.warning.classList.remove('hidden');
+        els.warningText.textContent = 'このブラウザは音声読み上げ（speechSynthesis）に対応していません。';
+        return;
+      }
+      if (state.settings.volume === 0) {
+        els.warning.classList.remove('hidden');
+        els.warningText.textContent = '音量が0%（ミュート）に設定されています。設定から音量を上げてください。';
+      } else {
+        els.warning.classList.add('hidden');
+      }
+    }
+
+    /**
+     * 日本語音声を安全に読み上げる
+     */
+    function speak(text, onEndCallback = null) {
+      if (!state.speechSupported || state.settings.volume <= 0) {
+        if (onEndCallback) onEndCallback();
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ja-JP';
+        utter.rate = state.settings.rate;
+        utter.volume = state.settings.volume;
+
+        const voices = window.speechSynthesis.getVoices();
+        const jaVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ja'));
+        if (jaVoice) utter.voice = jaVoice;
+
+        utter.onend = () => {
+          if (onEndCallback) onEndCallback();
+        };
+        utter.onerror = () => {
+          if (onEndCallback) onEndCallback();
+        };
+
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        console.error('音声読み上げエラー:', err);
+        if (onEndCallback) onEndCallback();
+      }
+    }
+
+    /**
+     * 配列シャッフル（Fisher-Yates）
+     */
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * 段ボタンの描画
+     */
+    function renderDanButtons() {
+      els.danGrid.innerHTML = '';
+      for (let dan = 1; dan <= 9; dan++) {
+        const active = state.selectedDans.has(dan);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.dan = String(dan);
+        btn.className = `btn-pop rounded-2xl border-2 py-4 text-center font-black transition ${
+          active
+            ? 'border-sky-500 bg-sky-500 text-white shadow-md shadow-sky-200'
+            : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300'
+        }`;
+        btn.innerHTML = `<div class="text-2xl leading-none">${dan}</div><div class="mt-1 text-xs opacity-90">の段</div>`;
+        btn.addEventListener('click', () => {
+          if (state.selectedDans.has(dan)) {
+            state.selectedDans.delete(dan);
+          } else {
+            state.selectedDans.add(dan);
+          }
+          renderDanButtons();
+          updateSetupUI();
+        });
+        els.danGrid.appendChild(btn);
+      }
+    }
+
+    /**
+     * 準備画面のUI更新
+     */
+    function updateSetupUI() {
+      els.startBtn.disabled = state.selectedDans.size === 0;
+
+      // モードボタン
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        const isActive = btn.dataset.mode === state.mode;
+        btn.className = `mode-btn btn-pop flex flex-col items-start rounded-2xl border-2 p-4 text-left shadow-sm ${
+          isActive
+            ? 'border-sky-500 bg-sky-50 text-sky-900'
+            : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300'
+        }`;
+      });
+
+      const readLabel = state.settings.readMode === 'kuku' ? '九九の読み' : '数式読み';
+      const ansLabel = state.settings.showAnswer ? '表示' : '耳だけ（非表示）';
+      const autoLabel = state.settings.autoNextSec === 0 ? '手動' : `${state.settings.autoNextSec}秒`;
+      els.summaryText.textContent = `読み方：${readLabel} ／ 答え：${ansLabel} ／ 自動：${autoLabel}`;
+    }
+
+    /**
+     * タイマー解除
+     */
+    function clearAutoNextTimers() {
+      if (state.autoNextTimer) {
+        clearTimeout(state.autoNextTimer);
+        state.autoNextTimer = null;
+      }
+      if (state.countdownInterval) {
+        clearInterval(state.countdownInterval);
+        state.countdownInterval = null;
+      }
+      els.autoNextIndicator.classList.add('hidden');
+    }
+
+    /**
+     * 問題生成
+     */
+    function createQuestion(dan, multiplier) {
+      return {
+        dan,
+        multiplier,
+        answer: dan * multiplier,
+        kukuReading: KUKU_READINGS[dan][multiplier],
+        mathReading: `${dan}かける${multiplier}`,
+        answerReading: numberToJapaneseReading(dan * multiplier)
+      };
+    }
+
+    /**
+     * セッション開始
+     */
+    function startSession(questions = null, isReview = false) {
+      clearAutoNextTimers();
+      state.isReviewMode = isReview;
+      state.history = [];
+      state.correctCount = 0;
+      state.wrongCount = 0;
+
+      if (questions) {
+        state.queue = shuffle(questions);
+      } else if (state.mode === 'once') {
+        const pool = [];
+        state.selectedDans.forEach((dan) => {
+          for (let m = 1; m <= 9; m++) {
+            pool.push(createQuestion(dan, m));
+          }
+        });
+        state.queue = shuffle(pool);
+      } else {
+        state.queue = [];
+      }
+
+      state.currentIndex = 0;
+
+      els.setupView.classList.add('hidden');
+      els.resultView.classList.add('hidden');
+      els.quizView.classList.remove('hidden');
+
+      els.modeBadge.textContent = state.mode === 'once' ? '1周モード' : 'エンドレスモード';
+      els.reviewBadge.classList.toggle('hidden', !isReview);
+      els.progressBarWrap.classList.toggle('hidden', state.mode === 'endless' && !isReview);
+
+      loadQuestion();
+    }
+
+    /**
+     * 現在の問題を画面に反映して読み上げ
+     */
+    function loadQuestion() {
+      clearAutoNextTimers();
+
+      if (state.mode === 'once' || state.isReviewMode) {
+        if (state.currentIndex >= state.queue.length) {
+          showResults();
+          return;
+        }
+        state.currentQuestion = state.queue[state.currentIndex];
+      } else {
+        const dans = Array.from(state.selectedDans);
+        const dan = dans[Math.floor(Math.random() * dans.length)];
+        const multiplier = Math.floor(Math.random() * 9) + 1;
+        state.currentQuestion = createQuestion(dan, multiplier);
+      }
+
+      const q = state.currentQuestion;
+      state.answerRevealed = state.settings.showAnswer;
+
+      // 進捗表示
+      if (state.mode === 'once' || state.isReviewMode) {
+        els.progressLabel.textContent = `${state.currentIndex + 1} / ${state.queue.length}問`;
+        const pct = Math.round((state.currentIndex / state.queue.length) * 100);
+        els.progressBar.style.width = `${pct}%`;
+      } else {
+        els.progressLabel.textContent = `${state.history.length + 1}問目`;
+      }
+
+      els.correctCount.textContent = String(state.correctCount);
+      els.wrongCount.textContent = String(state.wrongCount);
+
+      els.danTag.textContent = `${q.dan}の段`;
+      els.questionText.textContent = `${q.dan} × ${q.multiplier}`;
+      els.readingHint.textContent =
+        state.settings.readMode === 'kuku' ? `（${q.kukuReading}）` : `（${q.mathReading}）`;
+
+      els.answerValue.textContent = String(q.answer);
+      els.answerReading.textContent = q.answerReading;
+
+      updateAnswerVisibility();
+      updateHideAnswerButtonUI();
+
+      // 音声読み上げ
+      speakQuestion();
+    }
+
+    /**
+     * 問題の音声読み上げ
+     */
+    function speakQuestion() {
+      if (!state.currentQuestion) return;
+      const text =
+        state.settings.readMode === 'kuku'
+          ? state.currentQuestion.kukuReading
+          : state.currentQuestion.mathReading;
+      speak(text);
+    }
+
+    /**
+     * 答えの表示状態更新
+     */
+    function updateAnswerVisibility() {
+      if (state.answerRevealed) {
+        els.revealAnswerBtn.classList.add('hidden');
+        els.answerDisplay.classList.remove('hidden');
+        els.answerDisplay.classList.add('flex');
+      } else {
+        els.revealAnswerBtn.classList.remove('hidden');
+        els.answerDisplay.classList.add('hidden');
+        els.answerDisplay.classList.remove('flex');
+      }
+    }
+
+    /**
+     * 耳だけモードボタン表示更新
+     */
+    function updateHideAnswerButtonUI() {
+      if (state.settings.showAnswer) {
+        els.hideAnswerIcon.textContent = '🙈';
+        els.hideAnswerLabel.textContent = '耳だけモード';
+      } else {
+        els.hideAnswerIcon.textContent = '👀';
+        els.hideAnswerLabel.textContent = '答えを表示';
+      }
+    }
+
+    /**
+     * 〇 / × 判定を記録
+     */
+    function recordResult(isCorrect) {
+      if (!state.currentQuestion) return;
+      clearAutoNextTimers();
+
+      const q = state.currentQuestion;
+      state.history.push({ ...q, isCorrect });
+
+      if (isCorrect) {
+        state.correctCount += 1;
+      } else {
+        state.wrongCount += 1;
+      }
+
+      els.correctCount.textContent = String(state.correctCount);
+      els.wrongCount.textContent = String(state.wrongCount);
+
+      // 答えを表示
+      state.answerRevealed = true;
+      updateAnswerVisibility();
+
+      // 答えの読み上げ＆自動つぎへ
+      const afterSpeak = () => {
+        if (state.settings.autoNextSec > 0) {
+          startAutoNextCountdown(state.settings.autoNextSec);
+        }
+      };
+
+      if (state.settings.speakAnswer) {
+        speak(q.answerReading, afterSpeak);
+      } else {
+        afterSpeak();
+      }
+    }
+
+    /**
+     * 自動つぎへカウントダウン
+     */
+    function startAutoNextCountdown(seconds) {
+      let remaining = seconds;
+      els.countdownSec.textContent = String(remaining);
+      els.autoNextIndicator.classList.remove('hidden');
+
+      state.countdownInterval = setInterval(() => {
+        remaining -= 1;
+        if (remaining > 0) {
+          els.countdownSec.textContent = String(remaining);
+        }
+      }, 1000);
+
+      state.autoNextTimer = setTimeout(() => {
+        goNextQuestion();
+      }, seconds * 1000);
+    }
+
+    /**
+     * 次の問題へ
+     */
+    function goNextQuestion() {
+      clearAutoNextTimers();
+      if (state.mode === 'once' || state.isReviewMode) {
+        state.currentIndex += 1;
+      }
+      loadQuestion();
+    }
+
+    /**
+     * 結果画面表示
+     */
+    function showResults() {
+      clearAutoNextTimers();
+      window.speechSynthesis && window.speechSynthesis.cancel();
+
+      els.quizView.classList.add('hidden');
+      els.resultView.classList.remove('hidden');
+
+      const total = state.history.length;
+      const correct = state.correctCount;
+      const wrong = state.wrongCount;
+
+      els.resTotal.textContent = String(total);
+      els.resCorrect.textContent = String(correct);
+      els.resWrong.textContent = String(wrong);
+
+      if (total === 0) {
+        els.resultEmoji.textContent = '📝';
+        els.resultMessage.textContent = 'まだ記録がありません。また挑戦しよう！';
+      } else if (wrong === 0) {
+        els.resultEmoji.textContent = '🏆';
+        els.resultMessage.textContent = 'ぜんぶ できたね！パーフェクト！';
+      } else {
+        els.resultEmoji.textContent = '🌟';
+        els.resultMessage.textContent = 'まちがえた問題を復習して、もっとばっちりになろう！';
+      }
+
+      // まちがえた問題（重複排除）
+      const wrongMap = new Map();
+      state.history.forEach((item) => {
+        if (!item.isCorrect) {
+          wrongMap.set(`${item.dan}x${item.multiplier}`, createQuestion(item.dan, item.multiplier));
+        }
+      });
+      const wrongList = Array.from(wrongMap.values());
+
+      if (wrongList.length > 0) {
+        els.reviewWrongBtn.classList.remove('hidden');
+        els.reviewCount.textContent = String(wrongList.length);
+        els.reviewWrongBtn.onclick = () => startSession(wrongList, true);
+      } else {
+        els.reviewWrongBtn.classList.add('hidden');
+      }
+
+      // 履歴リスト描画
+      els.historyList.innerHTML = '';
+      if (state.history.length === 0) {
+        els.historyList.innerHTML = '<div class="rounded-2xl bg-slate-50 p-4 text-center text-sm font-bold text-slate-400">きろくはありません</div>';
+        return;
+      }
+
+      state.history.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-black ${
+          item.isCorrect
+            ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200'
+            : 'bg-rose-50 text-rose-900 ring-1 ring-rose-200'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-slate-500">${idx + 1}.</span>
+            <span class="text-base">${item.dan} × ${item.multiplier} = ${item.answer}</span>
+            <span class="text-xs font-bold opacity-75">（${item.kukuReading}）</span>
+          </div>
+          <span class="text-lg">${item.isCorrect ? '〇' : '×'}</span>
+        `;
+        els.historyList.appendChild(row);
+      });
+    }
+
+    /**
+     * 設定モーダルの同期
+     */
+    function syncSettingsModal() {
+      document.querySelectorAll('.read-mode-btn').forEach((btn) => {
+        const active = btn.dataset.readMode === state.settings.readMode;
+        btn.className = `read-mode-btn rounded-2xl border-2 py-3 font-black ${
+          active ? 'border-sky-500 bg-sky-50 text-sky-900' : 'border-slate-200 bg-white text-slate-700'
+        }`;
+      });
+
+      document.querySelectorAll('.auto-next-btn').forEach((btn) => {
+        const active = Number(btn.dataset.autoNext) === state.settings.autoNextSec;
+        btn.className = `auto-next-btn rounded-xl border-2 py-2.5 font-black ${
+          active ? 'border-sky-500 bg-sky-50 text-sky-900' : 'border-slate-200 bg-white text-slate-700'
+        }`;
+      });
+
+      els.settingSpeakAnswer.checked = state.settings.speakAnswer;
+      els.settingShowAnswer.checked = state.settings.showAnswer;
+      els.settingRate.value = String(state.settings.rate);
+      els.rateLabel.textContent = `${state.settings.rate.toFixed(1)}x`;
+      els.settingVolume.value = String(state.settings.volume);
+      els.volumeLabel.textContent = `${Math.round(state.settings.volume * 100)}%`;
+    }
+
+    /**
+     * イベント登録
+     */
+    function bindEvents() {
+      // 全段ミックス
+      els.allDanBtn.addEventListener('click', () => {
+        if (state.selectedDans.size === 9) {
+          state.selectedDans.clear();
+        } else {
+          state.selectedDans = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        }
+        renderDanButtons();
+        updateSetupUI();
+      });
+
+      // モード切替
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          updateSetupUI();
+        });
+      });
+
+      // クイック答え表示切替
+      els.quickToggleAnswerBtn.addEventListener('click', () => {
+        state.settings.showAnswer = !state.settings.showAnswer;
+        updateSetupUI();
+      });
+
+      // スタート
+      els.startBtn.addEventListener('click', () => startSession(null, false));
+
+      // もう一度聞く
+      els.replayBtn.addEventListener('click', speakQuestion);
+
+      // 答えを見る
+      els.revealAnswerBtn.addEventListener('click', () => {
+        state.answerRevealed = true;
+        updateAnswerVisibility();
+        if (state.settings.speakAnswer && state.currentQuestion) {
+          speak(state.currentQuestion.answerReading);
+        }
+      });
+
+      // 耳だけモード切替
+      els.toggleHideAnswerBtn.addEventListener('click', () => {
+        state.settings.showAnswer = !state.settings.showAnswer;
+        state.answerRevealed = state.settings.showAnswer;
+        updateAnswerVisibility();
+        updateHideAnswerButtonUI();
+        updateSetupUI();
+      });
+
+      // 答えを読む
+      els.speakAnswerBtn.addEventListener('click', () => {
+        if (!state.currentQuestion) return;
+        state.answerRevealed = true;
+        updateAnswerVisibility();
+        speak(state.currentQuestion.answerReading);
+      });
+
+      // 〇 / ×
+      els.markCorrectBtn.addEventListener('click', () => recordResult(true));
+      els.markWrongBtn.addEventListener('click', () => recordResult(false));
+
+      // つぎへ
+      els.nextBtn.addEventListener('click', goNextQuestion);
+
+      // 結果を見る
+      els.finishNowBtn.addEventListener('click', showResults);
+
+      // だん選びへ戻る
+      els.backToSetupBtn.addEventListener('click', () => {
+        els.resultView.classList.add('hidden');
+        els.setupView.classList.remove('hidden');
+      });
+
+      // 設定モーダル
+      els.openSettingsBtn.addEventListener('click', () => {
+        syncSettingsModal();
+        els.settingsModal.classList.remove('hidden');
+        els.settingsModal.classList.add('flex');
+      });
+
+      els.closeSettingsBtn.addEventListener('click', () => {
+        els.settingsModal.classList.add('hidden');
+        els.settingsModal.classList.remove('flex');
+        updateSetupUI();
+        checkSpeechSupport();
+      });
+
+      document.querySelectorAll('.read-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.settings.readMode = btn.dataset.readMode;
+          syncSettingsModal();
+          if (state.currentQuestion) {
+            els.readingHint.textContent =
+              state.settings.readMode === 'kuku'
+                ? `（${state.currentQuestion.kukuReading}）`
+                : `（${state.currentQuestion.mathReading}）`;
+          }
+        });
+      });
+
+      document.querySelectorAll('.auto-next-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.settings.autoNextSec = Number(btn.dataset.autoNext);
+          syncSettingsModal();
+        });
+      });
+
+      els.settingSpeakAnswer.addEventListener('change', (e) => {
+        state.settings.speakAnswer = e.target.checked;
+      });
+
+      els.settingShowAnswer.addEventListener('change', (e) => {
+        state.settings.showAnswer = e.target.checked;
+        state.answerRevealed = e.target.checked;
+        updateAnswerVisibility();
+        updateHideAnswerButtonUI();
+      });
+
+      els.settingRate.addEventListener('input', (e) => {
+        state.settings.rate = Number(e.target.value);
+        els.rateLabel.textContent = `${state.settings.rate.toFixed(1)}x`;
+      });
+
+      els.settingVolume.addEventListener('input', (e) => {
+        state.settings.volume = Number(e.target.value);
+        els.volumeLabel.textContent = `${Math.round(state.settings.volume * 100)}%`;
+        checkSpeechSupport();
+      });
+
+      els.testVoiceBtn.addEventListener('click', () => {
+        const sample = state.settings.readMode === 'kuku' ? 'さんしち、にじゅういち' : '3かける7、にじゅういち';
+        speak(sample);
+      });
+    }
+
+    // 初期化
+    renderDanButtons();
+    updateSetupUI();
+    bindEvents();
+    checkSpeechSupport();
+    if (state.speechSupported && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+      window.speechSynthesis.onvoiceschanged = () => {};
+    }
+  </script>
+</body>
+</html>
